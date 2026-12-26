@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using System.Windows;
 using NTEServerSwitch.Core;
+using NTEServerSwitch.Themes;
 
 namespace NTEServerSwitch
 {
     /// <summary>
-    /// 设置窗口：目前只管「要缓存哪些区服的资源」。
+    /// 设置窗口（复刻上游 v1.2.3 并适配双主题）：管理「要缓存哪些区服的 SDK 资源」。
     /// 点确定才写盘，取消不会改动内存里的配置。
     /// </summary>
     public partial class SettingsWindow : Window
@@ -20,15 +21,18 @@ namespace NTEServerSwitch
             if (firstRun)
             {
                 Title = "选择要缓存的资源";
+                TitleText.Text = "选择要缓存的资源";
                 IntroText.Text = "第一次运行，先确认一下要缓存哪些区服。" +
-                                 "勾选的会在「更新资源」时下载，切换时直接覆盖游戏文件；" +
-                                 "没勾选的不下载，对应的切换按钮会是灰色。以后随时可以在右下角「设置」里改。";
+                                 "勾选的会在「更新资源缓存」时下载，切换时直接覆盖游戏文件；" +
+                                 "没勾选的不占硬盘。以后随时可以在左侧「资源缓存设置」里修改。";
             }
 
             OfficialCheckBox.IsChecked = _config.IsEnabled(ServerChannel.Official);
             BilibiliCheckBox.IsChecked = _config.IsEnabled(ServerChannel.Bilibili);
             GlobalCheckBox.IsChecked = _config.IsEnabled(ServerChannel.Global);
             TaiwanCheckBox.IsChecked = _config.IsEnabled(ServerChannel.Taiwan);
+
+            Loaded += delegate { ThemeManager.ApplyToWindow(this); };
         }
 
         /// <summary>确定并且确实改了勾选才为 true，调用方据此决定要不要重新同步资源。</summary>
@@ -54,7 +58,6 @@ namespace NTEServerSwitch
                 channels.Add(ChannelId.Taiwan);
             }
 
-            // 差异文件是两份清单对比出来的，只勾一个区服算不出该缓存什么。
             if (channels.Count < 2)
             {
                 HintText.Text = "至少要勾选两个区服：缓存的是区服之间的差异文件，只勾一个没法对比。";

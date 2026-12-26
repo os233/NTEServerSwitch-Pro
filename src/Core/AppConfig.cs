@@ -9,15 +9,15 @@ using System.Text.Json.Serialization;
 namespace NTEServerSwitch.Core
 {
     /// <summary>
-    /// 用户配置，存在 exe 旁边的 AppConfig.json（绿色版，跟着程序走）。
-    /// 目前只有一项：勾选了哪些区服的 SDK 资源要缓存。
+    /// 用户配置（复刻上游 v1.2.3），存在 exe 旁边的 AppConfig.json（绿色版，跟着程序走）。
+    /// 目前管辖：勾选了哪些区服的 SDK 资源要缓存。
     /// 差异文件是两份清单比对出来的，所以至少要勾两个区服才有意义。
     /// </summary>
     public sealed class AppConfig
     {
         public const int CurrentSchemaVersion = 1;
 
-        /// <summary>默认只缓存国服和B服：国际服、台服属于实验性功能，默认不占硬盘。</summary>
+        /// <summary>默认只缓存官服和B服：全新目录不默认占国际服/台服硬盘空间。</summary>
         private static readonly ChannelId[] DefaultChannels = { ChannelId.Official, ChannelId.Bilibili };
 
         private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
@@ -31,7 +31,7 @@ namespace NTEServerSwitch.Core
 
         private List<ChannelId> _enabled = new List<ChannelId>();
 
-        /// <summary>本次是不是第一次运行（AppConfig.json 还不存在）。启动时据此问一遍要缓存什么。</summary>
+        /// <summary>本次是不是第一次运行（AppConfig.json 还不存在且无已有缓存）。启动时据此弹设置窗口。</summary>
         [JsonIgnore]
         public bool IsFirstRun { get; private set; }
 
@@ -42,11 +42,12 @@ namespace NTEServerSwitch.Core
         [JsonPropertyName("cacheChannels")]
         public List<string> CacheChannels { get; set; } = new List<string>();
 
-        /// <summary>读配置；文件不存在就按默认值写一份出来，方便用户自己改。</summary>
-        public static AppConfig Load()
+        /// <summary>读配置；文件不存在时先探测已有 sdkres 缓存（老用户平滑升级不误删），否则按默认值初始化。</summary>
+        public static AppConfig Load(string configPath = null, string cacheStatePath = null)
         {
             var config = new AppConfig();
-            string path = AppPaths.ConfigFilePath;
+            string path = string.IsNullOrEmpty(configPath) ? AppPaths.ConfigFilePath : configPath;
+            string statePath = string.IsNullOrEmpty(cacheStatePath) ? AppPaths.StateFilePath : cacheStatePath;
             bool exists = File.Exists(path);
             List<string> raw = null;
 
@@ -68,9 +69,21 @@ namespace NTEServerSwitch.Core
             }
 
             List<ChannelId> channels = ParseChannels(raw);
+            bool migratedFromExistingCache = false;
+
+            if (!exists)
+            {
+                List<ChannelId> existing = DetectCachedChannels(statePath);
+                if (existing.Count >= 2)
+                {
+                    channels = existing;
+                    migratedFromExistingCache = true;
+                }
+            }
+
             if (channels.Count < 2)
             {
-                if (raw != null)
+                if (exists && raw != null)
                 {
                     LogService.Instance.Warn("AppConfig.json 里勾选的区服少于两个，已恢复默认（官服 + B服）。");
                 }
@@ -78,17 +91,51 @@ namespace NTEServerSwitch.Core
             }
 
             config._enabled = OrderByChannel(channels);
-            config.IsFirstRun = !exists;
+            config.IsFirstRun = !exists && !migratedFromExistingCache;
             if (!exists)
             {
-                config.Save();
+                config.Save(path);
+                if (migratedFromExistingCache)
+                {
+                    LogService.Instance.Info("检测到已有资源缓存，已自动保留勾选：" + config.Describe() + "。");
+                }
             }
             LogService.Instance.Info("缓存资源设置：" + config.Describe() + "。");
             return config;
         }
 
+        /// <summary>探测磁盘 state.json 中已缓存的区服（至少 2 个才视为可平滑迁移）。</summary>
+        private static List<ChannelId> DetectCachedChannels(string statePath)
+        {
+            var result = new List<ChannelId>();
+            try
+            {
+                if (string.IsNullOrEmpty(statePath) || !File.Exists(statePath))
+                {
+                    return result;
+                }
+                CacheState state = JsonSerializer.Deserialize<CacheState>(File.ReadAllText(statePath, Encoding.UTF8), JsonOptions);
+                if (state?.Channels == null)
+                {
+                    return result;
+                }
+                foreach (ServerChannel ch in ServerChannel.All)
+                {
+                    ChannelCacheState cs = state.GetChannel(ch);
+                    if (cs != null && cs.HasFiles)
+                    {
+                        result.Add(ch.Id);
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return result;
+        }
+
         /// <summary>只保留合法的区服，重复的丢掉；顺序不对也没关系。</summary>
-        private static List<ChannelId> ParseChannels(List<string> raw)
+        public static List<ChannelId> ParseChannels(List<string> raw)
         {
             var result = new List<ChannelId>();
             if (raw == null)
@@ -116,7 +163,7 @@ namespace NTEServerSwitch.Core
         }
 
         /// <summary>按界面上的固定顺序排好（官服、B服、国际服、台服），写出来的 json 才不会忽前忽后。</summary>
-        private static List<ChannelId> OrderByChannel(IEnumerable<ChannelId> ids)
+        public static List<ChannelId> OrderByChannel(IEnumerable<ChannelId> ids)
         {
             var wanted = new List<ChannelId>(ids ?? new List<ChannelId>());
             var result = new List<ChannelId>();
@@ -150,7 +197,7 @@ namespace NTEServerSwitch.Core
         }
 
         /// <summary>改勾选并立刻写盘；返回是否真的变了（没变就不重写文件）。</summary>
-        public bool SetEnabledChannels(IEnumerable<ChannelId> ids)
+        public bool SetEnabledChannels(IEnumerable<ChannelId> ids, string configPath = null)
         {
             List<ChannelId> ordered = OrderByChannel(ids);
             bool changed = ordered.Count != _enabled.Count;
@@ -169,7 +216,7 @@ namespace NTEServerSwitch.Core
             _enabled = ordered;
             if (changed)
             {
-                Save();
+                Save(configPath);
             }
             return changed;
         }
@@ -184,7 +231,7 @@ namespace NTEServerSwitch.Core
             return names.Count == 0 ? "（未勾选）" : string.Join("、", names);
         }
 
-        public void Save()
+        public void Save(string configPath = null)
         {
             try
             {
@@ -194,7 +241,12 @@ namespace NTEServerSwitch.Core
                     output.CacheChannels.Add(id.ToString());
                 }
 
-                string path = AppPaths.ConfigFilePath;
+                string path = string.IsNullOrEmpty(configPath) ? AppPaths.ConfigFilePath : configPath;
+                string dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
                 string json = JsonSerializer.Serialize(output, JsonOptions);
                 string temp = path + ".nswtmp";
                 File.WriteAllText(temp, json, new UTF8Encoding(false));

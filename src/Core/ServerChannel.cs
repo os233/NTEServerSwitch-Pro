@@ -157,6 +157,15 @@ namespace NTEServerSwitch.Core
                     return channel;
                 }
             }
+            // 兼容官方独立国际服/台服安装包使用的简短目录名（如 NTEGlobal / NTETW）
+            if (string.Equals(value, "NTEGlobal", StringComparison.OrdinalIgnoreCase))
+            {
+                return Global;
+            }
+            if (string.Equals(value, "NTETW", StringComparison.OrdinalIgnoreCase))
+            {
+                return Taiwan;
+            }
             return null;
         }
 

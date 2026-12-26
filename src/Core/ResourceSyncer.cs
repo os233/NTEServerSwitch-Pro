@@ -40,7 +40,7 @@ namespace NTEServerSwitch.Core
     public sealed class ChannelCacheReport
     {
         /// <summary>该区服是否在设置里勾选了缓存资源；没勾选的永远不算就绪。</summary>
-        public bool Enabled { get; set; }
+        public bool Enabled { get; set; } = true;
 
         public bool Ready { get; set; }
 
@@ -137,6 +137,12 @@ namespace NTEServerSwitch.Core
             }
             _cache = cache;
             _client = new UpdateClient();
+        }
+
+        public Task<SyncReport> SyncAsync(string gameRoot, bool forceRefresh,
+                                          IProgress<SyncProgress> progress, CancellationToken token)
+        {
+            return SyncAsync(gameRoot, forceRefresh, null, progress, token);
         }
 
         public async Task<SyncReport> SyncAsync(string gameRoot, bool forceRefresh,
@@ -297,7 +303,7 @@ namespace NTEServerSwitch.Core
             return false;
         }
 
-        /// <summary>把设置里勾选的区服按界面顺序理一遍；传空就退回默认的官服 + B服。</summary>
+        /// <summary>把设置里勾选的区服按界面顺序理一遍；传空就退回全部四个区服（兼容旧调用）。</summary>
         private static List<ServerChannel> NormalizeChannels(IList<ServerChannel> enabledChannels)
         {
             var result = new List<ServerChannel>();
@@ -313,16 +319,15 @@ namespace NTEServerSwitch.Core
             }
             if (result.Count == 0)
             {
-                result.Add(ServerChannel.Official);
-                result.Add(ServerChannel.Bilibili);
+                foreach (ServerChannel channel in ServerChannel.All)
+                {
+                    result.Add(channel);
+                }
             }
             return result;
         }
 
-        /// <summary>
-        /// 没勾选缓存的区服，连缓存目录带 state 里的那份计划一起清掉。
-        /// 留着只会白占硬盘，而且清单会慢慢过期，反倒让界面以为它还能用。
-        /// </summary>
+        /// <summary>没勾选缓存的区服，连缓存目录带 state 里的记录一起清掉，避免占硬盘或清单过期误导。</summary>
         private void DropDisabledChannels(CacheState state, IList<ServerChannel> channels)
         {
             var dropped = new List<ServerChannel>();
@@ -820,7 +825,6 @@ namespace NTEServerSwitch.Core
                 info.Message = "未启用缓存";
                 return info;
             }
-
             ChannelCacheState cached = state.GetChannel(channel);
             if (cached == null || !cached.HasFiles)
             {

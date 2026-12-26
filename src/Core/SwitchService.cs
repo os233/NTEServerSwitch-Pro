@@ -22,6 +22,8 @@ namespace NTEServerSwitch.Core
 
         public int Failed { get; set; }
 
+        public string AlignedVersion { get; set; }
+
         public List<string> Problems { get; set; } = new List<string>();
     }
 
@@ -102,6 +104,16 @@ namespace NTEServerSwitch.Core
                 if (string.IsNullOrEmpty(report.Message))
                 {
                     report.Message = "有 " + report.Failed + " 个文件处理失败，详见日志。";
+                }
+            }
+            else if (report.Success)
+            {
+                Report(progress, "对齐版本", "正在对齐 " + target.DisplayName + " 资源版本号…", 0.99);
+                VersionAlignReport align = PatcherVersionAligner.Align(launcherRoot, target, token);
+                if (align.Aligned)
+                {
+                    report.AlignedVersion = align.NewVersion;
+                    report.Message = (report.Message ?? string.Empty).TrimEnd('。') + "；" + align.Message + "。";
                 }
             }
             return report;

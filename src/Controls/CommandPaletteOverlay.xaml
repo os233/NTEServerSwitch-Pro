@@ -1,0 +1,94 @@
+<UserControl x:Class="NTEServerSwitch.Controls.CommandPaletteOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Visibility="Collapsed"
+             PreviewKeyDown="Overlay_PreviewKeyDown">
+    <Grid Background="{DynamicResource OverlayScrimBrush}" MouseLeftButtonDown="Backdrop_MouseDown">
+        <Border Width="560" MaxHeight="476"
+                VerticalAlignment="Top" HorizontalAlignment="Center"
+                Margin="0,78,0,0"
+                CornerRadius="14"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrushStrong}"
+                BorderThickness="1"
+                MouseLeftButtonDown="Panel_MouseDown">
+            <Border.Effect>
+                <DropShadowEffect Color="Black" Opacity="0.34" BlurRadius="28" ShadowDepth="8" Direction="270"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Search Row -->
+                <Grid Grid.Row="0" Margin="16,13,14,11">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Path Grid.Column="0" Data="{StaticResource IconSearch}" Width="16" Height="16" Stretch="Uniform"
+                          Fill="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,11,0"/>
+                    <Grid Grid.Column="1">
+                        <TextBlock x:Name="PlaceholderText" Text="搜索区服、账号备注、UID 或快捷操作…"
+                                   FontSize="14" Foreground="{DynamicResource TextMutedBrush}"
+                                   VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        <TextBox x:Name="SearchBox"
+                                 FontSize="14"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 CaretBrush="{DynamicResource AccentBrush}"
+                                 VerticalContentAlignment="Center"
+                                 Padding="0,2"
+                                 FocusVisualStyle="{x:Null}"
+                                 TextChanged="SearchBox_TextChanged"/>
+                    </Grid>
+                    <Border Grid.Column="2" CornerRadius="6" Padding="7,2.5"
+                            Background="{DynamicResource InsetBackgroundBrush}"
+                            BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1"
+                            VerticalAlignment="Center" Margin="10,0,0,0" Cursor="Hand"
+                            MouseLeftButtonDown="EscBadge_MouseDown">
+                        <TextBlock Text="Esc" FontSize="10.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextMutedBrush}"/>
+                    </Border>
+                </Grid>
+
+                <Rectangle Grid.Row="1" Height="1" Fill="{DynamicResource BorderBrushSubtle}"/>
+
+                <!-- Results List -->
+                <Grid Grid.Row="2" MaxHeight="348" Margin="8,6">
+                    <ScrollViewer x:Name="ResultsScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="ResultsList"/>
+                    </ScrollViewer>
+                    <StackPanel x:Name="EmptyState" Visibility="Collapsed"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,34">
+                        <TextBlock Text="没有匹配的命令或账号" FontSize="13.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="试试输入「官服」「国际服」「日志」「主题」或账号 UID"
+                                   FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"
+                                   Margin="0,5,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Footer Hints -->
+                <Border Grid.Row="3" CornerRadius="0,0,14,14"
+                        Background="{DynamicResource InsetBackgroundBrush}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="0,1,0,0" Padding="14,7">
+                    <Grid>
+                        <TextBlock x:Name="ResultCountText" FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+                        <TextBlock HorizontalAlignment="Right" FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"
+                                   Text="↑↓ 选择  ·  Enter 执行  ·  Esc 关闭"/>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

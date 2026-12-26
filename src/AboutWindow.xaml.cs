@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Navigation;
 using NTEServerSwitch.Core;
+using NTEServerSwitch.Themes;
 
 namespace NTEServerSwitch
 {
@@ -10,8 +11,8 @@ namespace NTEServerSwitch
         public AboutWindow()
         {
             InitializeComponent();
-            // 版本号只认程序集（InformationalVersion），编译时 -p:Version=1.0.0 传什么就显示什么
-            VersionText.Text = "版本：" + UpdateChecker.CurrentVersionFullText;
+            ThemeManager.ApplyToWindow(this);
+            VersionText.Text = "版本 " + UpdateChecker.CurrentVersionFullText;
         }
 
         private void Hyperlink_RequestNavigate(object sender, RequestNavigateEventArgs e)

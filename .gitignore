@@ -51,7 +51,11 @@ Thumbs.db
 # 本工具运行时产物
 sdkres/
 logs/
+accounts/
+config/
+AppConfig.json
 dist/
 dist-*/
 dist.old-*/
 _probe/
+_test_out/

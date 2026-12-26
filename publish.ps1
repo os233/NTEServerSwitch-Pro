@@ -8,7 +8,7 @@ Set-Location $PSScriptRoot
 
 # 先把版本号定下来并校验，再动磁盘：参数写错不该破坏上一次打好的包
 if (-not $Version.Trim()) {
-    $Version = ([xml](Get-Content (Join-Path $PSScriptRoot 'NTEServerSwitch.csproj') -Raw)).Project.PropertyGroup.Version.Trim()
+    $Version = ([xml](Get-Content (Join-Path $PSScriptRoot 'NTEServerSwitch.csproj') -Raw -Encoding UTF8)).Project.PropertyGroup.Version.Trim()
 }
 $Version = $Version.TrimStart('v', 'V')
 if ($Version -notmatch '^[0-9]+(\.[0-9]+)+(-[0-9A-Za-z.]+)?$') {

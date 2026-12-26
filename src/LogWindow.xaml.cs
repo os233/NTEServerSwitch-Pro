@@ -1,44 +1,70 @@
 using System;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
+using System.Windows.Data;
 using Microsoft.Win32;
 using NTEServerSwitch.Core;
+using NTEServerSwitch.Themes;
 
 namespace NTEServerSwitch
 {
-    /// <summary>独立的非模态日志窗口：关掉只是隐藏，不阻塞主窗口。</summary>
     public partial class LogWindow : Window
     {
         private readonly LogService _log = LogService.Instance;
+        private readonly ICollectionView _view;
         private bool _allowClose;
 
         public LogWindow()
         {
             InitializeComponent();
+            ThemeManager.ApplyToWindow(this);
 
-            LogList.ItemsSource = _log.Entries;
+            _view = CollectionViewSource.GetDefaultView(_log.Entries);
+            _view.Filter = MatchFilter;
+            LogList.ItemsSource = _view;
+            UpdateCount();
+
             _log.Entries.CollectionChanged += OnEntriesChanged;
-
-            Loaded += delegate
-            {
-                UpdateCount();
-                ScrollToEnd();
-            };
             Closing += OnClosing;
             Closed += delegate { _log.Entries.CollectionChanged -= OnEntriesChanged; };
         }
 
-        /// <summary>真正关闭（主窗口退出时调用）。</summary>
         public void ForceClose()
         {
             _allowClose = true;
             Close();
         }
 
-        private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
+        private bool MatchFilter(object item)
+        {
+            string keyword = FilterTextBox?.Text?.Trim();
+            if (string.IsNullOrEmpty(keyword))
+            {
+                return true;
+            }
+            var entry = item as LogEntry;
+            if (entry == null)
+            {
+                return false;
+            }
+            return (entry.Message?.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) ?? -1) >= 0
+                   || (entry.LevelText?.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) ?? -1) >= 0;
+        }
+
+        private void FilterTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            FilterPlaceholder.Visibility = string.IsNullOrEmpty(FilterTextBox.Text)
+                                               ? Visibility.Visible
+                                               : Visibility.Collapsed;
+            _view.Refresh();
+            UpdateCount();
+        }
+
+        private void OnClosing(object sender, CancelEventArgs e)
         {
             if (_allowClose)
             {
@@ -62,14 +88,14 @@ namespace NTEServerSwitch
 
         private void ScrollToEnd()
         {
-            int count = _log.Entries.Count;
+            int count = LogList.Items.Count;
             if (count == 0)
             {
                 return;
             }
             try
             {
-                LogList.ScrollIntoView(_log.Entries[count - 1]);
+                LogList.ScrollIntoView(LogList.Items[count - 1]);
             }
             catch
             {
@@ -94,12 +120,12 @@ namespace NTEServerSwitch
 
             if (_log.ExportTo(dialog.FileName))
             {
-                MessageBox.Show(this, "日志已导出到：\n" + dialog.FileName, "导出成功",
+                ModernMessageBox.Show(this, "日志已导出到：\n" + dialog.FileName, "导出成功",
                                 MessageBoxButton.OK, MessageBoxImage.Information);
             }
             else
             {
-                MessageBox.Show(this, "导出失败，请检查目标路径是否可写。", "导出失败",
+                ModernMessageBox.Show(this, "导出失败，请检查目标路径是否可写。", "导出失败",
                                 MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
@@ -114,7 +140,7 @@ namespace NTEServerSwitch
 
             if (builder.Length == 0)
             {
-                MessageBox.Show(this, "当前没有日志。", "提示",
+                ModernMessageBox.Show(this, "当前没有日志。", "提示",
                                 MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
@@ -125,7 +151,7 @@ namespace NTEServerSwitch
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "复制到剪贴板失败：" + ex.Message, "复制失败",
+                ModernMessageBox.Show(this, "复制到剪贴板失败：" + ex.Message, "复制失败",
                                 MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
@@ -145,7 +171,7 @@ namespace NTEServerSwitch
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "打开日志目录失败：" + ex.Message, "打开失败",
+                ModernMessageBox.Show(this, "打开日志目录失败：" + ex.Message, "打开失败",
                                 MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }

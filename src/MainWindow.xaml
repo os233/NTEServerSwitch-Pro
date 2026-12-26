@@ -1,98 +1,618 @@
 <Window x:Class="NTEServerSwitch.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="异环切服器" Height="540" Width="640"
-        MinHeight="540" MinWidth="600"
+        xmlns:controls="clr-namespace:NTEServerSwitch.Controls"
+        Title="异环多服切换与账号管理器" Height="700" Width="1100"
+        MinHeight="620" MinWidth="960"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="CanResize">
-    <Grid Margin="20">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-
-        <TextBlock Grid.Row="0" x:Name="ServerStatusText"
-                   FontSize="20" FontWeight="Bold"
-                   HorizontalAlignment="Center" Margin="0,0,0,14"/>
-
-        <Grid Grid.Row="1">
+        ResizeMode="CanResize"
+        Background="{DynamicResource AppBackgroundBrush}"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid AllowDrop="True"
+          PreviewDragOver="RootGrid_PreviewDragOver"
+          DragLeave="RootGrid_DragLeave"
+          Drop="RootGrid_Drop">
+        <!-- Main 2-column content -->
+        <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="228"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="游戏路径：" VerticalAlignment="Center"
-                       FontSize="14" Margin="0,0,8,0"/>
-            <TextBox Grid.Column="1" x:Name="GamePathTextBox" FontSize="13" Height="26"
-                     VerticalContentAlignment="Center" IsReadOnly="True" Margin="0,0,8,0"/>
-            <Button Grid.Column="2" x:Name="SelectPathButton" Content="选择" Width="76"
-                    Click="SelectPathButton_Click"/>
-        </Grid>
 
-        <Border Grid.Row="2" Background="#FFF7F7F7" BorderBrush="#FFDDDDDD" BorderThickness="1"
-                CornerRadius="4" Padding="12,8" Margin="0,14,0,0">
-            <StackPanel>
-                <TextBlock x:Name="OfficialCacheText" FontSize="12" Foreground="#FF555555"
-                           TextWrapping="Wrap" Text="官服缓存：尚未建立"/>
-                <TextBlock x:Name="BilibiliCacheText" FontSize="12" Foreground="#FF555555"
-                           TextWrapping="Wrap" Margin="0,4,0,0" Text="B服缓存：尚未建立"/>
-                <TextBlock x:Name="GlobalCacheText" FontSize="12" Foreground="#FF555555"
-                           TextWrapping="Wrap" Margin="0,4,0,0" Text="国际服缓存：尚未建立"/>
-                <TextBlock x:Name="TaiwanCacheText" FontSize="12" Foreground="#FF555555"
-                           TextWrapping="Wrap" Margin="0,4,0,0" Text="台服缓存：尚未建立"/>
-            </StackPanel>
+        <!-- ==================== Left Sidebar ==================== -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource SidebarBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrushSubtle}"
+                BorderThickness="0,0,1,0">
+            <Grid Margin="14,18,14,14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Brand Header -->
+                <Grid Grid.Row="0" Margin="4,0,4,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="40" Height="40" CornerRadius="11"
+                            Background="{DynamicResource CardBackgroundBrush}"
+                            BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1">
+                        <Image Width="28" Height="28" Stretch="Uniform"
+                               RenderOptions.BitmapScalingMode="HighQuality">
+                            <Image.Source>
+                                <BitmapImage UriSource="pack://application:,,,/AppIcon.ico"/>
+                            </Image.Source>
+                        </Image>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="异环多服管家" FontSize="15" FontWeight="Bold"/>
+                        <TextBlock x:Name="AppVersionText" Text="v1.3.0 · 切服与账号"
+                                   FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
+                                   Typography.NumeralAlignment="Tabular" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- cmdk Quick Command Trigger & Section Label -->
+                <StackPanel Grid.Row="1">
+                    <Button x:Name="CommandTriggerButton"
+                            Click="CommandTriggerButton_Click"
+                            Margin="0,0,0,14" Padding="10,7"
+                            HorizontalContentAlignment="Stretch"
+                            Background="{DynamicResource InsetBackgroundBrush}"
+                            BorderBrush="{DynamicResource BorderBrushSubtle}"
+                            BorderThickness="1"
+                            ToolTip="打开快速命令面板（Ctrl+K），模糊搜索区服、账号与操作">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Grid.Column="0" Data="{StaticResource IconSearch}" Width="12.5" Height="12.5"
+                                  Stretch="Uniform" Fill="{DynamicResource TextMutedBrush}"
+                                  VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <TextBlock Grid.Column="1" Text="快速搜索…" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                            <Border Grid.Column="2" CornerRadius="5" Padding="5,1.5"
+                                    Background="{DynamicResource CardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1">
+                                <TextBlock Text="Ctrl+K" FontSize="9.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextMutedBrush}"/>
+                            </Border>
+                        </Grid>
+                    </Button>
+                    <TextBlock Text="服务器频道" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextMutedBrush}" Margin="8,0,0,8"/>
+                </StackPanel>
+
+                <!-- Server Channel Navigation -->
+                <ItemsControl Grid.Row="2" x:Name="ChannelNavList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Tag="{Binding Channel}" Click="ChannelNavButton_Click"
+                                    Margin="0,0,0,6" Padding="0" HorizontalContentAlignment="Stretch"
+                                    Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                    FocusVisualStyle="{x:Null}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="NavBd" CornerRadius="10"
+                                                Background="{Binding RowBackground}"
+                                                BorderBrush="{Binding RowBorder}"
+                                                BorderThickness="1" Padding="0,10,10,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="4"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" CornerRadius="2" Width="3.5" Margin="0,1,0,1"
+                                                        Background="{Binding IndicatorBrush}"
+                                                        Visibility="{Binding IndicatorVisibility}"/>
+                                                <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse Width="8.5" Height="8.5" Fill="{Binding AccentBrush}"
+                                                                 VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="13.5"
+                                                                   FontWeight="{Binding TitleWeight}"
+                                                                   Foreground="{Binding TitleForeground}"
+                                                                   VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding DirectoryBadge}" FontSize="10.5"
+                                                               Foreground="{DynamicResource TextMutedBrush}"
+                                                               Margin="15.5,3,0,0"/>
+                                                </StackPanel>
+                                                <Border Grid.Column="2" CornerRadius="10" MinWidth="22" Padding="6,2"
+                                                        Background="{Binding CountBgBrush}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding AccountCountText}" FontSize="11"
+                                                               FontWeight="SemiBold" HorizontalAlignment="Center"
+                                                               Foreground="{Binding CountFgBrush}"/>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="NavBd" Property="Background" Value="{DynamicResource NavHoverBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Divider -->
+                <Rectangle Grid.Row="4" Height="1" Fill="{DynamicResource BorderBrushSubtle}" Margin="4,8,4,10"/>
+
+                <!-- Bottom Utilities -->
+                <StackPanel Grid.Row="5">
+                    <Button x:Name="RefreshCacheButton" Style="{StaticResource GhostButton}"
+                            Margin="0,0,0,2" Click="RefreshCacheButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconDownload}" Width="13.5" Height="13.5" Stretch="Uniform"
+                                  Fill="{DynamicResource TextSecondaryBrush}" Margin="2,0,9,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="更新资源缓存" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="SettingsButton" Style="{StaticResource GhostButton}"
+                            Margin="0,0,0,2" Click="SettingsButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconSettings}" Width="13.5" Height="13.5" Stretch="Uniform"
+                                  Fill="{DynamicResource TextSecondaryBrush}" Margin="2,0,9,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="资源缓存设置" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="LogButton" Style="{StaticResource GhostButton}"
+                            Margin="0,0,0,2" Click="LogButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconLog}" Width="13.5" Height="13.5" Stretch="Uniform"
+                                  Fill="{DynamicResource TextSecondaryBrush}" Margin="2,0,9,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="运行日志" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="CheckUpdateButton" Style="{StaticResource GhostButton}"
+                            Margin="0,0,0,2" Click="CheckUpdateButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconUpdate}" Width="13.5" Height="13.5" Stretch="Uniform"
+                                  Fill="{DynamicResource TextSecondaryBrush}" Margin="2,0,9,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="检查版本更新" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ThemeToggleButton" Style="{StaticResource GhostButton}"
+                            Margin="0,0,0,2" Click="ThemeToggleButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path x:Name="ThemeIconPath" Data="{StaticResource IconSun}" Width="13.5" Height="13.5" Stretch="Uniform"
+                                  Fill="{DynamicResource TextSecondaryBrush}" Margin="2,0,9,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="ThemeToggleText" Text="切换浅色主题" FontSize="12.5"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="AboutButton" Style="{StaticResource GhostButton}" Click="AboutButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconInfo}" Width="13.5" Height="13.5" Stretch="Uniform"
+                                  Fill="{DynamicResource TextSecondaryBrush}" Margin="2,0,9,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="关于本程序" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
         </Border>
 
-        <StackPanel Grid.Row="3" Margin="0,16,0,0">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <Button x:Name="SwitchToOfficialButton" Content="一键切官服" Width="112"
-                        Click="SwitchToOfficialButton_Click"/>
-                <Button x:Name="SwitchToBButton" Content="一键切B服" Width="112" Margin="8,0,0,0"
-                        Click="SwitchToBButton_Click"/>
-                <Button x:Name="SwitchToGlobalButton" Content="一键切国际服" Width="112" Margin="8,0,0,0"
-                        Click="SwitchToGlobalButton_Click"/>
-                <Button x:Name="SwitchToTaiwanButton" Content="一键切台服" Width="112" Margin="8,0,0,0"
-                        Click="SwitchToTaiwanButton_Click"/>
-            </StackPanel>
-            <TextBlock Text="国际服、台服的切换逻辑，实验性功能不保证可用"
-                       FontSize="13" Foreground="#FF995000" TextAlignment="Center"
-                       TextWrapping="Wrap" Margin="0,8,0,0"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
-                <Button x:Name="LaunchGameButton" Content="启动游戏" Width="160" Height="34" FontSize="14"
-                        Click="LaunchGameButton_Click"/>
-                <Button x:Name="RefreshShortcutButton" Content="刷新快捷方式" Width="130" Height="34"
-                        Margin="10,0,0,0" FontSize="14" Click="RefreshShortcutButton_Click"/>
-            </StackPanel>
-        </StackPanel>
+        <!-- ==================== Right Main Workspace ==================== -->
+        <Grid Grid.Column="1" Margin="20,18,20,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="4" Margin="0,16,0,0">
-            <ProgressBar x:Name="WorkProgressBar" Height="8" Minimum="0" Maximum="100"
-                         Visibility="Collapsed"/>
-            <TextBlock x:Name="WorkProgressText" FontSize="11" Foreground="Gray"
-                       Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
-        </StackPanel>
+            <!-- Top Server & Path Card -->
+            <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="18,14">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="6">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" x:Name="StatusInfoText" FontSize="12" Foreground="Gray"
-                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                       Text="正在检测游戏目录…"/>
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Button x:Name="RefreshCacheButton" Content="更新资源"
-                        Click="RefreshCacheButton_Click"/>
-                <Button x:Name="CheckUpdateButton" Content="检查更新" Click="CheckUpdateButton_Click"/>
-                <Button x:Name="LogButton" Content="日志" Click="LogButton_Click"/>
-                <Button x:Name="SettingsButton" Content="设置" Click="SettingsButton_Click"/>
-                <Button x:Name="AboutButton" Content="关于" Click="AboutButton_Click"/>
-            </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="HeroChannelDot" Width="11" Height="11" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="HeroChannelTitle" Text="官服" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <Border x:Name="HeroStatusBadge" CornerRadius="7" Padding="8,2.5" Margin="10,0,0,0"
+                                        BorderThickness="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="HeroStatusBadgeText" FontSize="11" FontWeight="SemiBold"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock x:Name="HeroSubtitleText" FontSize="11.5"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="20,4,0,0"
+                                       TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="LaunchGameButton" Style="{StaticResource PrimaryButton}"
+                                    Height="36" Padding="16,0" Margin="0,0,8,0" Click="LaunchGameButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconPlay}" Width="12" Height="12" Stretch="Uniform"
+                                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="启动游戏" FontWeight="SemiBold" FontSize="13"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="SwitchServerButton" Height="36" Padding="13,0" Margin="0,0,8,0"
+                                    Click="SwitchServerButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconSwitch}" Width="13" Height="13" Stretch="Uniform"
+                                          Fill="{DynamicResource TextPrimaryBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="SwitchServerButtonText" Text="切换到此服" FontSize="12.5"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="RefreshShortcutButton" Height="36" Padding="11,0"
+                                    ToolTip="同步桌面与开始菜单里的游戏快捷方式" Click="RefreshShortcutButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconShortcut}" Width="12.5" Height="12.5" Stretch="Uniform"
+                                          Fill="{DynamicResource TextSecondaryBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="刷新快捷方式" FontSize="12"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Path Bar -->
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="游戏目录" FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBox Grid.Column="1" x:Name="GamePathTextBox" Style="{StaticResource ModernTextBox}"
+                                 Height="32" IsReadOnly="True" Margin="0,0,8,0"/>
+                        <Button Grid.Column="2" x:Name="SelectPathButton" Height="32" Padding="12,0" Margin="0,0,6,0"
+                                Content="选择" Click="SelectPathButton_Click"/>
+                        <Button Grid.Column="3" x:Name="OpenPathButton" Height="32" Padding="11,0" Margin="0,0,6,0"
+                                Content="打开" Click="OpenPathButton_Click"/>
+                        <Button Grid.Column="4" x:Name="RescanButton" Height="32" Padding="11,0" Margin="0,0,6,0"
+                                ToolTip="重新自动探测本机全部《异环》客户端"
+                                Click="RescanButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconRefresh}" Width="12" Height="12" Stretch="Uniform"
+                                      Fill="{DynamicResource TextSecondaryBrush}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="重扫" FontSize="12"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="5" x:Name="SharePathAllButton" Height="32" Padding="11,0"
+                                ToolTip="仅将同系区服（官服↔B服，或国际服↔台服）绑定到当前目录，避免国服与海外服核心资源包错配"
+                                Content="同系共用" Click="SharePathAllButton_Click"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Account Manager Card -->
+            <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,14,0,0" Padding="18,14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Header Row -->
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="本服账号管理" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <Border x:Name="AccountScopeBadge" CornerRadius="6" Padding="7,2" Margin="9,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="AccountScopeBadgeText" FontSize="10.5" FontWeight="SemiBold"/>
+                            </Border>
+                            <TextBlock x:Name="AccountCountLabel" Text="已记录 0 个" FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <CheckBox Grid.Column="1" x:Name="AutoSyncCheckBox" Style="{StaticResource ModernCheckBox}"
+                                  Content="切号前自动同步旧号最新令牌" VerticalAlignment="Center"
+                                  Checked="AutoSyncCheckBox_Changed" Unchecked="AutoSyncCheckBox_Changed"/>
+                    </Grid>
+
+                    <!-- Channel mismatch info banner -->
+                    <Border Grid.Row="1" x:Name="MismatchBanner"
+                            Background="{DynamicResource AccentSoftBrush}"
+                            BorderBrush="{DynamicResource AccentBorderBrush}"
+                            BorderThickness="1" CornerRadius="8" Padding="11,8" Margin="0,0,0,10"
+                            Visibility="Collapsed">
+                        <TextBlock x:Name="MismatchBannerText" FontSize="12"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                    </Border>
+
+                    <!-- Current Live Login Banner -->
+                    <Border Grid.Row="2" Style="{StaticResource InsetBorder}" Padding="14,10" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Width="34" Height="34" CornerRadius="9"
+                                    Background="{DynamicResource CardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1"
+                                    VerticalAlignment="Center" Margin="0,0,12,0">
+                                <Path Data="{StaticResource IconUser}" Width="16" Height="16" Stretch="Uniform"
+                                      Fill="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="当前登录态" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                    <Border x:Name="LiveMatchBadge" CornerRadius="5" Padding="6,1" Margin="8,0,0,0"
+                                            BorderThickness="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="LiveMatchBadgeText" FontSize="10" FontWeight="SemiBold"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="LiveSummaryText" Text="正在检测…" FontSize="13.5" FontWeight="SemiBold"
+                                           Margin="0,3,0,1" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="LiveDetailText" FontSize="11"
+                                           Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="CaptureAccountButton" Style="{StaticResource PrimaryButton}"
+                                        Height="32" Padding="12,0" Margin="0,0,7,0" Click="CaptureAccountButton_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconPlus}" Width="12" Height="12" Stretch="Uniform"
+                                              Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="记录当前账号" FontSize="12" FontWeight="SemiBold"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="LogoutNewAccountButton" Height="32" Padding="10,0" Margin="0,0,7,0"
+                                        ToolTip="备份并清空当前登录凭据，方便启动游戏登录新账号"
+                                        Click="LogoutNewAccountButton_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconLogout}" Width="12.5" Height="12.5" Stretch="Uniform"
+                                              Fill="{DynamicResource TextSecondaryBrush}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="登录新号" FontSize="12"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="RestoreBackupButton" Height="32" Padding="10,0"
+                                        ToolTip="恢复本服最近一次切号/清理前的自动备份"
+                                        Click="RestoreBackupButton_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconUndo}" Width="12.5" Height="12.5" Stretch="Uniform"
+                                              Fill="{DynamicResource TextSecondaryBrush}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="撤销恢复" FontSize="12"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Saved Accounts List / Empty State -->
+                    <Grid Grid.Row="3">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl x:Name="AccountCardsList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="10" Margin="0,0,2,8" Padding="10,11,14,11"
+                                                Background="{Binding CardBackground}"
+                                                BorderBrush="{Binding CardBorder}"
+                                                BorderThickness="1"
+                                                Tag="{Binding Id}"
+                                                AllowDrop="True"
+                                                PreviewMouseLeftButtonDown="AccountCard_PreviewMouseLeftButtonDown"
+                                                PreviewMouseMove="AccountCard_PreviewMouseMove"
+                                                DragOver="AccountCard_DragOver"
+                                                DragLeave="AccountCard_DragLeave"
+                                                Drop="AccountCard_Drop">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- dnd-kit style drag handle -->
+                                                <Border Grid.Column="0" Width="18" Background="Transparent"
+                                                        Cursor="SizeAll" Margin="0,0,6,0"
+                                                        ToolTip="按住上下拖动可调整账号显示顺序">
+                                                    <Path Data="{StaticResource IconGrip}" Width="11" Height="15"
+                                                          Stretch="Uniform" Fill="{DynamicResource TextMutedBrush}"
+                                                          Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+
+                                                <Border Grid.Column="1" Width="38" Height="38" CornerRadius="10"
+                                                        Background="{Binding AvatarBgBrush}"
+                                                        BorderBrush="{Binding AvatarBorderBrush}" BorderThickness="1"
+                                                        VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding AvatarText}" FontSize="15" FontWeight="Bold"
+                                                               Foreground="{Binding AccentBrush}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Alias}" FontSize="13.5" FontWeight="SemiBold"
+                                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        <Border CornerRadius="5" Padding="6,1" Margin="8,0,0,0"
+                                                                Background="{DynamicResource SuccessSoftBrush}"
+                                                                BorderBrush="{DynamicResource SuccessBorderBrush}"
+                                                                BorderThickness="1"
+                                                                Visibility="{Binding ActiveBadgeVisibility}">
+                                                            <TextBlock Text="当前生效" FontSize="10" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource SuccessTextBrush}"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding MetaLine}" FontSize="11.5"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               Typography.NumeralAlignment="Tabular"
+                                                               Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding NoteLine}" FontSize="11"
+                                                               Foreground="{DynamicResource TextMutedBrush}"
+                                                               Typography.NumeralAlignment="Tabular"
+                                                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                               Visibility="{Binding NoteVisibility}"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Tag="{Binding Id}" Style="{StaticResource CompactButton}"
+                                                            Margin="0,0,5,0" Content="{Binding SwitchButtonText}"
+                                                            IsEnabled="{Binding CanSwitch}"
+                                                            Click="SwitchAccountButton_Click"/>
+                                                    <Button Tag="{Binding Id}" Style="{StaticResource PrimaryButton}"
+                                                            FontSize="11.5" Padding="10,4" Margin="0,0,5,0"
+                                                            Background="{Binding AccentBrush}"
+                                                            IsEnabled="{Binding CanSwitch}"
+                                                            Content="{Binding SwitchAndLaunchButtonText}" Click="SwitchAndLaunchButton_Click"/>
+                                                    <Button Tag="{Binding Id}" Style="{StaticResource CompactButton}"
+                                                            Margin="0,0,5,0" Content="更新"
+                                                            ToolTip="用当前在线登录态覆盖更新此账号快照"
+                                                            IsEnabled="{Binding CanUpdateLive}"
+                                                            Click="UpdateAccountSnapshotButton_Click"/>
+                                                    <Button Tag="{Binding Id}" Style="{StaticResource CompactButton}"
+                                                            Margin="0,0,5,0" Content="编辑"
+                                                            Click="EditAccountButton_Click"/>
+                                                    <Button Tag="{Binding Id}" Style="{StaticResource DangerButton}"
+                                                            FontSize="11.5" Padding="8,4" Content="删除"
+                                                            Click="DeleteAccountButton_Click"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <!-- Empty State -->
+                        <Border x:Name="EmptyAccountsPanel" Style="{StaticResource InsetBorder}"
+                                Padding="24,28" VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                                Visibility="Collapsed">
+                            <StackPanel HorizontalAlignment="Center" MaxWidth="520">
+                                <Border Width="44" Height="44" CornerRadius="12"
+                                        Background="{DynamicResource CardBackgroundBrush}"
+                                        BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1"
+                                        HorizontalAlignment="Center" Margin="0,0,0,10">
+                                    <Path Data="{StaticResource IconUser}" Width="20" Height="20" Stretch="Uniform"
+                                          Fill="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock x:Name="EmptyAccountsTitle" Text="尚未记录本服账号"
+                                           FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="1. 启动游戏并完成登录  →  2. 回到此处点击「记录当前账号」  →  3. 添加更多号时点「登录新号」再记录，各服账号严格隔离。"
+                                           FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
+                                           TextWrapping="Wrap" TextAlignment="Center" LineHeight="19"
+                                           Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- Bottom Cache Chips & Progress Footer -->
+            <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,14,0,0">
+                <StackPanel>
+                    <!-- 4 Channel Cache Status Chips -->
+                    <ItemsControl x:Name="CacheChipsList" Margin="-3,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="4"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource InsetBackgroundBrush}"
+                                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                                        BorderThickness="1" CornerRadius="7" Padding="9,5" Margin="3,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="6.5" Height="6.5" Fill="{Binding AccentBrush}"
+                                                 VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="{Binding ChannelName}" FontSize="11.5" FontWeight="SemiBold"
+                                                   Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding StatusText}" FontSize="11"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Work Progress -->
+                    <StackPanel x:Name="WorkProgressPanel" Margin="0,9,0,0" Visibility="Collapsed">
+                        <ProgressBar x:Name="WorkProgressBar" Style="{StaticResource ModernProgressBar}"
+                                     Minimum="0" Maximum="100"/>
+                        <TextBlock x:Name="WorkProgressText" FontSize="11"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+
+                    <!-- Status Bar -->
+                    <Grid Margin="2,8,2,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" x:Name="StatusInfoText" FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis" Text="正在初始化…"/>
+                        <TextBlock Grid.Column="1" x:Name="DiscoverySummaryText" FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}" Margin="12,0,0,0"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
         </Grid>
+        </Grid>
+
+        <!-- ==================== React Dropzone style folder drop overlay ==================== -->
+        <Grid x:Name="FolderDropOverlay" Background="{DynamicResource OverlayScrimBrush}"
+              Visibility="Collapsed" IsHitTestVisible="False">
+            <Border Margin="34" CornerRadius="16"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderThickness="0" Padding="32" Opacity="0.96">
+                <Grid>
+                    <Rectangle Stroke="{DynamicResource AccentBrush}" StrokeThickness="2"
+                               StrokeDashArray="4 3" RadiusX="12" RadiusY="12"
+                               Margin="-16"/>
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border Width="64" Height="64" CornerRadius="18"
+                                Background="{DynamicResource AccentSoftBrush}"
+                                BorderBrush="{DynamicResource AccentBorderBrush}"
+                                BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,14">
+                            <Path Data="{StaticResource IconUploadFolder}" Width="30" Height="30"
+                                  Stretch="Uniform" Fill="{DynamicResource AccentBrush}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock x:Name="FolderDropTitleText"
+                                   Text="松开以绑定游戏目录"
+                                   FontSize="18" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="支持直接拖入包含启动器文件夹的《异环》根目录（或启动器子目录），将自动识别 Config\Config.ini"
+                                   FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Margin="0,7,0,0" HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="560"
+                                   TextAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ==================== Sonner style stacked Toast overlay ==================== -->
+        <controls:ToastOverlay x:Name="ToastHost" Margin="0,0,22,20"/>
+
+        <!-- ==================== cmdk style Command Palette overlay ==================== -->
+        <controls:CommandPaletteOverlay x:Name="CommandPaletteHost"/>
     </Grid>
 </Window>

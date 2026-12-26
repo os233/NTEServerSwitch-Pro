@@ -1,0 +1,8 @@
+<UserControl x:Class="NTEServerSwitch.Controls.ToastOverlay"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             IsHitTestVisible="True"
+             HorizontalAlignment="Right"
+             VerticalAlignment="Bottom">
+    <StackPanel x:Name="ToastStack" Width="320" VerticalAlignment="Bottom"/>
+</UserControl>
